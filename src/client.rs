@@ -1,5 +1,6 @@
 use anyhow::{Result, anyhow, bail};
 use similar::TextDiff;
+use tracing::info;
 use url::Url;
 
 pub struct RPCClient {
@@ -35,6 +36,7 @@ impl RPCClient {
             bail!("unexpected HTTP status: {}", response.status());
         }
         let json: serde_json::Value = response.json().await?;
+        info!(response = %json, "raw RPC response");
         Ok(json)
     }
     pub async fn configure<S: AsRef<str>>(&self, commands: &[S]) -> Result<serde_json::Value> {
@@ -57,16 +59,20 @@ impl RPCClient {
             .collect::<Result<Vec<&str>>>()?;
         let config = sources
             .iter()
-            .flat_map(|s| s.lines().skip_while(|line| !line.starts_with("version")))
+            .flat_map(|s| s.lines().skip_while(|line| !line.contains("version")))
             .collect::<Vec<&str>>()
             .join("\n");
         Ok(config)
     }
 
-    pub async fn diff_configs(&self, desired: String) -> Result<f32> {
+    pub async fn diff_configs(&self, desired: String) -> Result<(String, f32)> {
         let config = self.read_config().await?;
-        let diff = TextDiff::from_lines(&desired, &config);
-        print!("{}", diff.unified_diff().context_radius(5));
-        Ok(diff.ratio())
+        let desired = desired.trim_end().to_string();
+        let config = config.trim_end().to_string();
+        let diff = TextDiff::from_lines(&config, &desired);
+        Ok((
+            format!("{}", diff.unified_diff().context_radius(5)),
+            diff.ratio(),
+        ))
     }
 }

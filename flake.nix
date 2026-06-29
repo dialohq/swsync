@@ -26,7 +26,7 @@
         }:
         import ./nix/module.nix {
           inherit config pkgs lib;
-          mig-sw = self.packages.${pkgs.system}.default;
+          swsync = self.packages.${pkgs.system}.default;
         };
     }
     // flake-utils.lib.eachDefaultSystem (
@@ -38,6 +38,8 @@
       {
         packages.default = naersk'.buildPackage {
           src = ./.;
+          buildInputs = [ pkgs.openssl ];
+          nativeBuildInputs = [ pkgs.pkg-config ];
         };
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
@@ -46,6 +48,8 @@
             rust-analyzer
             clippy
             rustfmt
+            openssl
+            pkg-config
           ];
         };
       }

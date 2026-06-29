@@ -3,3 +3,4 @@
 .direnv
 *.conf
 *.patch
+config.json

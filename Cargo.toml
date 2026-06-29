@@ -1,5 +1,5 @@
 [package]
-name = "mig-sw"
+name = "swsync"
 version = "0.1.0"
 edition = "2024"
 
