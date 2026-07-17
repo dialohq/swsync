@@ -70,6 +70,14 @@ impl Target {
             .as_array()
             .ok_or_else(|| anyhow!("Field `result` missing or not an array"))?;
 
+        if result.len() != commands.len() {
+            return Err(anyhow!(
+                "Got {} results for {} commands; refusing to report misaligned results",
+                result.len(),
+                commands.len()
+            ));
+        }
+
         let changes: Vec<Option<&serde_json::Value>> = result
             .iter()
             .map(|v| {

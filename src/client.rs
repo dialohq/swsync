@@ -39,10 +39,19 @@ impl RPCClient {
         info!(response = %json, "raw RPC response");
         Ok(json)
     }
+    /// The device returns one `result` entry per command sent. The prologue's
+    /// entry is dropped so the remainder aligns 1:1 with `commands`.
     pub async fn configure<S: AsRef<str>>(&self, commands: &[S]) -> Result<serde_json::Value> {
         let mut payload = vec!["configure terminal"];
         payload.extend(commands.iter().map(AsRef::as_ref));
-        self.exec(&payload).await
+        let mut response = self.exec(&payload).await?;
+        match response["result"].as_array_mut() {
+            Some(arr) if !arr.is_empty() => {
+                arr.remove(0);
+            }
+            _ => bail!("Malformed output: result is missing, not an array, or empty"),
+        }
+        Ok(response)
     }
     pub async fn read_config(&self) -> Result<String> {
         let r = self.exec(&vec!["show running-config"]).await?;
